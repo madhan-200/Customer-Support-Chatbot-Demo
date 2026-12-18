@@ -1,0 +1,113 @@
+{
+  "name": "Avélin | Ava support tests",
+  "nodes": [
+    {
+      "name": "Run demo",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "07832cf1-330e-4344-b852-da07949c63bc",
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Sample conversations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "45d14e17-2c42-4319-bbb7-9fe9d6146d64",
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const cases = [\n  {\n    \"topic\": \"Catalogue\",\n    \"questions\": [\n      \"Black T-shirts under ₹1,000 in XL\"\n    ],\n    \"match\": \"Studio Oversized Tee\"\n  },\n  {\n    \"topic\": \"Follow-up\",\n    \"questions\": [\n      \"Dresses under ₹2,000\",\n      \"In black\"\n    ],\n    \"match\": \"Noir Column Dress\"\n  },\n  {\n    \"topic\": \"Return policy\",\n    \"questions\": [\n      \"Can I exchange my dress?\"\n    ],\n    \"match\": \"14 days\"\n  },\n  {\n    \"topic\": \"Delivery\",\n    \"questions\": [\n      \"What is the shipping charge?\"\n    ],\n    \"match\": \"₹79\"\n  },\n  {\n    \"topic\": \"Order lookup\",\n    \"questions\": [\n      \"Track my order\",\n      \"AV-1042\",\n      \"maya@example.com\"\n    ],\n    \"match\": \"In transit\"\n  },\n  {\n    \"topic\": \"Wrong email\",\n    \"questions\": [\n      \"Track AV-1042\",\n      \"wrong@example.com\"\n    ],\n    \"match\": \"couldn’t match\"\n  },\n  {\n    \"topic\": \"Stylist lead\",\n    \"questions\": [\n      \"Show me the Sienna Drape Dress\",\n      \"Talk to a stylist\",\n      \"Maya\",\n      \"maya@example.com\"\n    ],\n    \"match\": \"request is saved\"\n  },\n  {\n    \"topic\": \"Unanswered\",\n    \"questions\": [\n      \"What is the capital of Italy?\"\n    ],\n    \"match\": \"reliable answer\"\n  }\n];\nreturn cases.map(json=>({json}));",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Ask Ava",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "11d908bd-d7e6-48a5-8ce8-4fb4c7006f42",
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// lib/store.ts\nvar products = [\n  [\"Sienna Drape Dress\", \"Women\", \"Burgundy\", \"Chiffon\", \"Dress\", 2499, \"S M L XL\", \"evening party wedding occasion festive red wine maxi one shoulder\"],\n  [\"Coast Linen Shirt\", \"Men\", \"Ivory\", \"Linen\", \"Shirt\", 1499, \"S M L XL XXL\", \"white beach office summer casual\"],\n  [\"Olive Satin Midi\", \"Women\", \"Sage\", \"Satin\", \"Dress\", 1799, \"XS S M L\", \"green dinner party wedding date evening occasion\"],\n  [\"Cocoa Suede Blazer\", \"Women\", \"Brown\", \"Faux suede\", \"Blazer\", 2999, \"S M L\", \"office smart formal jacket work layering\"],\n  [\"Studio Oversized Tee\", \"Men\", \"Black\", \"Cotton\", \"Tee\", 799, \"S M L XL XXL\", \"t-shirt casual relaxed streetwear summer\"],\n  [\"Essential Rib Tee\", \"Women\", \"Ivory\", \"Cotton\", \"Tee\", 699, \"XS S M L XL\", \"white t-shirt fitted casual summer\"],\n  [\"Indigo Straight Jeans\", \"Men\", \"Blue\", \"Denim\", \"Jeans\", 1899, \"28 30 32 34 36\", \"casual trousers pants relaxed\"],\n  [\"Noir Column Dress\", \"Women\", \"Black\", \"Crepe\", \"Dress\", 1999, \"S M L XL\", \"party wedding occasion festive cocktail formal evening maxi dinner date\"],\n  [\"Petal Floral Dress\", \"Women\", \"Pink\", \"Viscose\", \"Dress\", 1299, \"XS S M L XL\", \"floral print summer party day beach date brunch casual\"],\n  [\"Grove Camp Shirt\", \"Men\", \"Olive\", \"Cotton\", \"Shirt\", 1199, \"M L XL XXL\", \"green casual summer short sleeve\"],\n  [\"Sunday Stripe Shirt\", \"Women\", \"Blue\", \"Cotton\", \"Shirt\", 1399, \"S M L XL\", \"striped casual work oversized summer office\"],\n  [\"Midnight Hoodie\", \"Men\", \"Navy\", \"Cotton fleece\", \"Hoodie\", 1599, \"S M L XL\", \"blue casual winter pullover sweatshirt\"]\n].map(([name, gender, color, fabric, kind, price, sizes, tags], id) => ({ id, name: String(name), gender: String(gender), color: String(color), fabric: String(fabric), kind: String(kind), price: Number(price), sizes: String(sizes).split(\" \"), tags: (color + \" \" + fabric + \" \" + tags).toLowerCase() }));\nvar money = (n) => \"\\u20B9\" + n.toLocaleString(\"en-IN\");\nvar welcome = \"Hi, I\\u2019m Ava! \\u{1F44B} I can help you find the perfect piece, track an order, or answer questions about returns.\";\nvar start = (channel, id) => ({ id, channel, updated: Date.now(), messages: [] });\nvar guide = \"Choose your usual size for a regular fit. Chest measurements in inches for tops and dresses are XS 32, S 34, M 36, L 38, XL 40, XXL 42. Jeans use waist sizes in inches.\";\nvar policy = \"Request a return or exchange within 14 days of delivery. Items must be unworn, unwashed and have their original tags. Ask a stylist to arrange pickup. Refunds take 5\\u20137 business days after inspection.\";\nvar shipping = \"We deliver across India in 3\\u20135 business days. Shipping is free on orders of \\u20B91,499 or more and \\u20B979 below that.\";\nvar sample = { code: \"AV-1042\", email: \"maya@example.com\", items: \"Sienna Drape Dress \\xB7 M\", status: \"In transit \\xB7 Expected in 2 business days\", total: 2499 };\n\n// lib/model.ts\nvar corpus = {\n  track: [\"track my order\", \"where is my package\", \"order status\", \"has my parcel arrived\", \"when will my order arrive\", \"my delivery is late\", \"order not received\", \"my shipment tracking number\", \"order enga iruku\"],\n  returns: [\"returns and exchanges\", \"can i send it back\", \"return policy\", \"wrong size exchange\", \"how can i get my money back\", \"refund time\", \"can i swap it for another size\", \"the dress does not fit\", \"received a damaged item\", \"return panna mudiyuma\"],\n  shipping: [\"delivery charges\", \"shipping cost\", \"is shipping free\", \"how many days does delivery take\", \"do you deliver to chennai\", \"shipping policy\", \"do you ship internationally\", \"how soon can you deliver\"],\n  payments: [\"cash on delivery\", \"cod available\", \"can i pay with upi\", \"payment methods\", \"do you accept cards\", \"how can i pay\"],\n  size: [\"what size should i buy\", \"size guide\", \"sizing chart\", \"how do i measure\", \"what size am i\", \"size help\"],\n  lead: [\"speak to a stylist\", \"talk to a human\", \"customer service\", \"contact support\", \"call me back\", \"i need a person\", \"chat with an agent\", \"notify me when available\", \"let me know when back in stock\", \"leave my details\", \"book a consultation\"],\n  cancel: [\"cancel my order\", \"change my delivery address\", \"edit my order\"],\n  search: [\"find an outfit\", \"show me the collection\", \"shop new arrivals\", \"what do you sell\", \"recommend something\", \"browse products\", \"what should i wear\", \"help me shop\", \"i want to buy clothes\", \"shop now\"],\n  hello: [\"hi\", \"hello\", \"hey\", \"hey there\", \"vanakkam\", \"good morning\", \"help\", \"what can you do\"],\n  thanks: [\"thank you\", \"thanks\", \"great thanks\", \"bye\", \"ok\"]\n};\nfunction features(s) {\n  const v = /* @__PURE__ */ new Map();\n  for (const w of s.toLowerCase().match(/[a-z0-9]+/g) || []) {\n    if (/^(a|the|i|my|you|is|me|to|it|on|do|can|for|how|are|and|in|what|of|an|please|your|with)$/.test(w)) continue;\n    v.set(w, 2);\n    const word = \"^\" + w + \"$\";\n    for (let i = 0; i < word.length - 2; i++) v.set(\"#\" + word.slice(i, i + 3), 1);\n  }\n  return v;\n}\nvar docs = Object.entries(corpus).flatMap(([key, phrases]) => phrases.map((p) => ({ key, v: features(p) })));\nvar df = /* @__PURE__ */ new Map();\nfor (const d of docs) for (const k of d.v.keys()) df.set(k, (df.get(k) || 0) + 1);\nfunction normalize(v) {\n  let n = 0;\n  for (const [k, x] of v) {\n    const y = x * Math.log(1 + docs.length / (df.get(k) || 1));\n    v.set(k, y);\n    n += y * y;\n  }\n  for (const [k, x] of v) v.set(k, x / Math.sqrt(n));\n  return v;\n}\ndocs.forEach((d) => normalize(d.v));\nfunction classify(input) {\n  const q = normalize(features(input));\n  let best = 0.32, intent = \"unknown\";\n  for (const d of docs) {\n    let score = 0;\n    for (const [k, x] of d.v) score += x * (q.get(k) || 0);\n    if (score > best) {\n      intent = d.key;\n      best = score;\n    }\n  }\n  return intent;\n}\n\n// lib/engine.ts\nfunction checkout(bag, email) {\n  if (!Array.isArray(bag) || !bag.length || bag.length > 50 || !bag.every((p) => Number.isInteger(p.id) && products[p.id]?.sizes.includes(p.size)) || !validEmail(email)) throw Error(\"Invalid checkout\");\n  const value = bag.reduce((s, p) => s + products[p.id].price, 0);\n  return { code: \"AV-\" + crypto.randomUUID().slice(0, 8).toUpperCase(), email: email.toLowerCase(), items: bag.map((p) => products[p.id].name + \" \\xB7 \" + p.size).join(\", \"), total: value + (value < 1499 ? 79 : 0), status: \"Confirmed \\xB7 Delivery in 3\\u20135 business days\" };\n}\nfunction validEmail(s) {\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(s) && s.length < 180;\n}\nvar main = [\"Find an outfit\", \"Track my order\", \"Returns & exchanges\", \"Talk to a stylist\"];\nvar help = [\"Talk to a stylist\", \"Start over\"];\nfunction parse(t) {\n  const f = {};\n  if (/\\b(women'?s?|ladies|female|girls?|her)\\b/.test(t)) f.gender = \"Women\";\n  if (/\\b(men'?s?|guys?|male|boys?|him)\\b/.test(t)) f.gender = \"Men\";\n  if (/\\b(t[ -]?shirts?|tees?)\\b/.test(t)) f.kind = \"Tee\";\n  else if (/dress(es)?\\b/.test(t)) f.kind = \"Dress\";\n  else if (/shirts?\\b/.test(t)) f.kind = \"Shirt\";\n  else if (/hoodie|sweatshirt/.test(t)) f.kind = \"Hoodie\";\n  else if (/denim|jean|trousers|pants/.test(t)) f.kind = \"Jeans\";\n  else if (/blazer|jacket/.test(t)) f.kind = \"Blazer\";\n  const n = t.replaceAll(\",\", \"\").match(/(?:under|below|less than|within|upto|up to|max|budget|₹|rs\\.?|inr|cheaper than|<)\\s*(?:of|is)?\\s*(?:₹|rs\\.?|inr)?\\s*(\\d+(?:\\.\\d+)?)\\s*(k)?\\b/);\n  if (n) f.limit = Number(n[1]) * (n[2] ? 1e3 : 1) - (/under|below|less than|cheaper than|</.test(n[0]) ? 1 : 0);\n  const size = t.match(/\\b(xs|xxl|xl|s|m|l|small|medium|large|28|30|32|34|36)\\b/)?.[1];\n  if (size) f.size = size.slice(0, 2).match(/sm|me|la/) ? size[0].toUpperCase() : size.toUpperCase();\n  f.color = t.match(/\\b(black|white|navy|blue|ivory|pink|sage|green|red|olive|brown|purple|yellow|grey|orange|burgundy|wine)\\b/)?.[1];\n  f.tag = t.match(/\\b(casual|floral|summer|winter|oversized|striped|linen|satin|chiffon|cotton|wedding|party|dinner|formal|office|work|evening|festive|occasion|date|brunch|beach)\\b/)?.[1];\n  const p = products.find((p2) => t.includes(p2.name.toLowerCase()) || t.split(\" \").includes(p2.name.split(\" \")[0].toLowerCase()) && ![\"olive\", \"indigo\", \"midnight\"].includes(p2.name.split(\" \")[0].toLowerCase()));\n  if (p) return { item: p.id, ...f.size ? { size: f.size } : {} };\n  return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== void 0));\n}\nfunction respond(c, input, orders = []) {\n  const t = input.trim().toLowerCase().replace(/’/g, \"'\").replace(/'s\\b/g, \"\").replace(/[^a-z0-9₹@.<,+-]+/g, \" \").trim();\n  c.updated = Date.now();\n  const email = t.match(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/)?.[0];\n  const code = t.match(/\\bav[- ]([a-z0-9]{4,8})\\b/i)?.[1];\n  const stage = c.step;\n  c.step = void 0;\n  const say = (text, actions, ids) => {\n    c.messages.push({ text, actions, ids });\n    return c;\n  };\n  c.messages.push({ user: true, text: stage === \"contact\" || stage === \"email\" ? \"Details provided\" : input.replace(/\\S+@\\S+/g, \"[email]\").replace(/\\+?\\d[\\d ()-]{8,}\\d/g, \"[phone]\") });\n  if (c.messages.length > 101) c.messages = c.messages.slice(-99);\n  if (/^(cancel|stop|never mind|start over|no thanks|no|menu|reset)$/.test(t)) {\n    delete c.pending;\n    delete c.filter;\n    delete c.interest;\n    return say(\"What else can I help you with?\", main);\n  }\n  const want = parse(t);\n  let intent = classify(t);\n  if (/\\b(return|returns|exchange|exchanges|refund|refunds)\\b/.test(t)) intent = \"returns\";\n  else if (/\\b(cod|upi|cash on delivery)\\b/.test(t)) intent = \"payments\";\n  else if (/cancel.*order|change.*address/.test(t)) intent = \"cancel\";\n  else if (/\\b(track|tracking|order status|my order|my parcel)\\b/.test(t)) intent = \"track\";\n  else if (/human|stylist|agent|call me|customer support|notify me|contact me/.test(t)) intent = \"lead\";\n  else if (/shipping|deliver(y|ies)?\\b/.test(t)) intent = \"shipping\";\n  else if (/size guide|size chart/.test(t)) intent = \"size\";\n  else if (/\\b(shoes?|sneakers?|kurta|sarees?|bags?|socks|watches|skirts?)\\b/.test(t)) intent = \"search\";\n  else if (Object.keys(want).length || /find an outfit|new arrivals|show all|browse|shop|cheapest|show more|price|material|fabric|in stock|available sizes/.test(t)) intent = \"search\";\n  if (stage === \"contact\" || stage === \"name\") {\n    if (stage === \"name\" && /^[\\p{L}][\\p{L} .'-]{0,47}$/u.test(input) && ![\"track\", \"returns\", \"shipping\", \"lead\", \"payments\"].includes(intent)) {\n      c.pending = input.trim();\n      c.step = \"contact\";\n      return say(\"What email or phone number should we save? Sending it gives permission to store your details for this request. Use sample details here.\", [\"maya@example.com\", \"Cancel\"]);\n    }\n    if (stage === \"contact\" && (validEmail(input) || /^\\+?\\d{10,15}$/.test(input.replace(/[\\s()-]/g, \"\")))) {\n      c.lead = { name: c.pending, contact: input, interest: c.interest || \"Personal styling\" };\n      delete c.pending;\n      return say(\"Thanks, \" + c.lead.name + \"! Your request is saved in the demo stylist inbox. No message will be sent.\", [\"Find an outfit\", \"Start over\"]);\n    }\n    if (intent === \"unknown\") {\n      c.step = stage;\n      return say(stage === \"name\" ? \"Please enter a name using letters.\" : \"Please enter a valid email or a 10\\u201315 digit phone number.\", [\"Cancel\"]);\n    }\n    delete c.pending;\n  }\n  if (/discount|coupon|promo code|vouchers?/.test(t)) intent = \"unknown\";\n  if (intent === \"cancel\") return say(\"A stylist can check whether a change is still possible before dispatch. Your order is unchanged.\", help);\n  if (code || intent === \"track\" || stage === \"order\" && intent === \"unknown\" || stage === \"email\" && (email || intent === \"unknown\")) {\n    if (code) c.pending = \"AV-\" + code.toUpperCase();\n    else if (stage !== \"email\") delete c.pending;\n    if (!c.pending) {\n      c.step = \"order\";\n      return say(\"What\\u2019s your order ID? For the demo, try AV-1042.\", [\"AV-1042\", \"Cancel\"]);\n    }\n    if (!email) {\n      c.step = \"email\";\n      return say(\"Please confirm your checkout email.\" + (c.pending === sample.code ? \" For this sample, use maya@example.com.\" : \"\"), c.pending === sample.code ? [\"maya@example.com\", \"Cancel\"] : [\"Cancel\"]);\n    }\n    const order = [sample, ...orders].find((o) => o.code === c.pending && o.email === email);\n    delete c.pending;\n    if (!order) return say(\"I couldn\\u2019t match that order and email. Please check both and try again.\", [\"Track my order\", \"Talk to a stylist\"]);\n    return say(order.code + \" \\xB7 \" + order.status + \"\\n\" + order.items + \"\\nOrder total \" + money(order.total), [\"Returns & exchanges\", \"Start over\"]);\n  }\n  delete c.pending;\n  if (intent === \"returns\") return say(policy, help);\n  if (intent === \"shipping\") return say(shipping, [\"Track my order\", \"Start over\"]);\n  if (intent === \"payments\") return say(\"The sample store accepts UPI, cards and cash on delivery. Demo checkout never takes payment.\", [\"Shipping policy\", \"Start over\"]);\n  if (intent === \"size\") return say(guide, [\"Find an outfit\", \"Talk to a stylist\"]);\n  if (intent === \"lead\") {\n    c.step = \"name\";\n    return say(\"I can save a stylist request\" + (c.interest ? \" for \" + c.interest : \"\") + \". What\\u2019s your first name? Please use sample details.\", [\"Maya\", \"Cancel\"]);\n  }\n  if (intent === \"thanks\") return say(\"You\\u2019re welcome! I\\u2019m here if you need anything else.\", main);\n  if (intent === \"hello\") return say(\"Hello! What can I help you with today?\", main);\n  if (intent === \"search\") {\n    if (/find an outfit/.test(t)) {\n      delete c.filter;\n      return say(\"What are you looking for? Tell me a style, size or budget.\", [\"Dresses under \\u20B92,000\", \"Men\\u2019s shirts\", \"Party looks\", \"Black tees in XL\"]);\n    }\n    if (/\\b(shoes?|sneakers?|kurta|sarees?|bags?|socks|watches|skirts?)\\b/.test(t)) return say(\"I don\\u2019t have that category in the current collection.\", [\"Show all\", \"Talk to a stylist\"]);\n    const prev = c.filter || {};\n    const reset = want.item !== void 0 || want.kind && want.kind !== prev.kind || want.gender && want.gender !== prev.gender || /show all|new arrivals|party looks|browse|collection/.test(t);\n    const f = { ...!reset ? prev : {}, ...want };\n    if (want.color && prev.item !== void 0 && want.item === void 0) delete f.item;\n    if (/cheaper/.test(t) && !want.limit && prev.item !== void 0) {\n      f.limit = products[prev.item].price - 1;\n      f.kind = products[prev.item].kind;\n      delete f.item;\n      delete f.color;\n    }\n    c.filter = f;\n    let found = products.filter((p2) => (f.item === void 0 || p2.id === f.item) && (!f.gender || p2.gender === f.gender) && (!f.kind || p2.kind === f.kind) && (f.limit === void 0 || p2.price <= f.limit) && (!f.size || p2.sizes.includes(f.size)) && (!f.color || p2.tags.split(\" \").includes(f.color)) && (!f.tag || p2.tags.split(\" \").includes(f.tag)));\n    if (/cheapest|lowest|cheaper|affordable/.test(t)) found.sort((a, b) => a.price - b.price);\n    if (/cheapest|lowest/.test(t)) found = found.slice(0, 1);\n    if (!found.length) {\n      c.interest = input;\n      return say(\"No exact match in stock. Try a different colour, size or budget.\", [\"Show all\", \"Talk to a stylist\"]);\n    }\n    const prior = c.messages.slice(0, -1).reverse().find((m) => m.ids)?.ids || [];\n    const offset = /show more/.test(t) ? found.findIndex((p2) => p2.id === prior[prior.length - 1]) + 1 : 0;\n    const list = found.slice(offset, offset + 3), p = list[0];\n    c.interest = found.length === 1 ? p.name : list.map((p2) => p2.name).join(\", \");\n    return say(found.length === 1 ? p.name + \" \\xB7 \" + p.color + \" \\xB7 \" + p.fabric + \"\\nIn stock in \" + p.sizes.join(\", \") : \"I found \" + found.length + \" pieces\" + (f.size ? \" in \" + f.size : \"\") + \". Here are \" + (offset ? \"more options.\" : \"my picks.\"), [...found.length > offset + 3 ? [\"Show more\"] : [], \"Size guide\", \"Talk to a stylist\", \"Start over\"], list.map((p2) => p2.id));\n  }\n  c.review = true;\n  return say(\"I don\\u2019t have a reliable answer for that. A stylist can help with special requests.\", help);\n}\nfunction asText(c) {\n  const m = c.messages[c.messages.length - 1];\n  return [m.text, ...(m.ids || []).map((i) => products[i].name + \" \\xB7 \" + money(products[i].price) + \" \\xB7 \" + products[i].sizes.join(\", \")), m.actions?.join(\" / \")].filter(Boolean).join(\"\\n\");\n}\n\n// <stdin>\nfunction run(turns) {\n  const c = start(\"n8n\", \"sample\");\n  for (const t of turns) respond(c, t);\n  return { answer: asText(c), lead: c.lead || null, review: !!c.review };\n}\n\nreturn $input.all().map(({json})=>({json:{...json,...run(json.questions)}}));",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Check answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "8425814e-e14f-462e-9e69-3e1b80cb9ebb",
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(({json})=>({json:{result:json.answer.includes(json.match) && (json.topic!=='Wrong email'||!json.answer.includes('In transit')) && (json.topic!=='Stylist lead'||json.lead?.contact==='maya@example.com')?'PASS':'CHECK',topic:json.topic,question:json.questions.join(' / '),answer:json.answer,lead:json.lead,needsReview:json.review}}));",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "2a26e0e0-2e4e-400e-9378-f6d8c2c8bf5f",
+      "position": [
+        0,
+        -20
+      ],
+      "parameters": {
+        "content": "## Avélin • test the assistant offline in n8n\nClick Execute workflow and open Check answers. Expect 8 PASS rows. Edit Sample conversations to test more prompts. This workflow uses the same local retrieval engine as the store. It sends no messages and needs no credentials.",
+        "width": 820,
+        "height": 170
+      }
+    }
+  ],
+  "connections": {
+    "Run demo": {
+      "main": [
+        [
+          {
+            "node": "Sample conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample conversations": {
+      "main": [
+        [
+          {
+            "node": "Ask Ava",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Ava": {
+      "main": [
+        [
+          {
+            "node": "Check answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

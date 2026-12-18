@@ -1,0 +1,155 @@
+{
+  "name": "Avélin | WhatsApp to Ava",
+  "nodes": [
+    {
+      "name": "Incoming WhatsApp",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "id": "798fa0c7-824b-46dc-b250-9987a3df1a85",
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "webhookId": "a6df1e97-b721-4a74-b0c3-d2630fc16544"
+    },
+    {
+      "name": "Text messages only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "c555a257-1155-49d3-a8d5-60c2aa51a6ad",
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().flatMap(({json})=>(json.messages||[]).filter(m=>m.type==='text'&&m.id&&m.from&&m.text?.body?.trim()).map(m=>({json:{op:'whatsapp',event:m.id,from:m.from,text:m.text.body.trim().slice(0,500),sender:json.metadata?.phone_number_id}})));",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Ava private API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "d07862af-a85a-4e26-8c86-d7007cd3a658",
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-private-site.example/api/support",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "name": "Skip repeat events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "c6b20341-4553-48b5-9cc9-c2b50f25848f",
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().flatMap(({json},i)=>json.duplicate||!json.reply?[]:[{json:{...json,sender:$('Text messages only').all()[i].json.sender}}]);",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Reply to sender",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "id": "4317d620-3f0f-4804-8ad0-7e3c2e44128d",
+      "position": [
+        880,
+        240
+      ],
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $json.sender }}",
+        "recipientPhoneNumber": "={{ $json.to }}",
+        "textBody": "={{ $json.reply }}",
+        "additionalFields": {}
+      }
+    },
+    {
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "a3847fc8-a6eb-4308-b48f-4cb161b13212",
+      "position": [
+        0,
+        -20
+      ],
+      "parameters": {
+        "content": "## Avélin • optional WhatsApp bridge\nInactive until configured. Requires Meta test credentials, an authorised site service token and the bridge secret. Use test recipients only. See the setup guide. The last step sends a real reply when enabled.",
+        "width": 820,
+        "height": 170
+      }
+    }
+  ],
+  "connections": {
+    "Incoming WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Text messages only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text messages only": {
+      "main": [
+        [
+          {
+            "node": "Ava private API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ava private API": {
+      "main": [
+        [
+          {
+            "node": "Skip repeat events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip repeat events": {
+      "main": [
+        [
+          {
+            "node": "Reply to sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
